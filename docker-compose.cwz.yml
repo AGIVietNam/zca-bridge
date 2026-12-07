@@ -1,0 +1,86 @@
+# Deploy compose file for the zca-bridge fork. CI builds the image, pushes it to GHCR and the deploy job
+# (.github/remote-deploy.sh) runs on the server in /root/projects/cwz/zca-bridge, which holds the server-side .env
+# (not in git):
+#   ZCA_BRIDGE_IMAGE=ghcr.io/agivietnam/zca-bridge@sha256:... \
+#     docker compose -p cwz-zca-bridge -f docker-compose.yml --env-file .env up -d --no-deps zca-bridge
+# - the image is pinned by digest through ZCA_BRIDGE_IMAGE; the :main tag is only the default for a manual run;
+# - bridge-db is INFRA: started if missing, never recreated by the deploy (Zalo sessions live in it);
+# - the bridge migrates its own database at boot (src/store/migrate.ts), so there is no separate migrate step;
+# - the host port comes from HOST_PORT in .env and is bound to loopback: nginx (zca.v365.vn) is the only way in;
+# - the external `cwz` network lets the bridge reach Chatwoot (container name chatwoot-rails) by name.
+services:
+  zca-bridge:
+    image: ${ZCA_BRIDGE_IMAGE:-ghcr.io/agivietnam/zca-bridge:main}
+    container_name: cwz-zca-bridge
+    restart: always
+    depends_on:
+      bridge-db: {condition: service_healthy}
+    networks: [default, cwz]
+    ports:
+      - "127.0.0.1:${HOST_PORT:?HOST_PORT is required}:4000"
+    environment:
+      PORT: "4000"
+      DATABASE_URL: postgres://zca:${BRIDGE_DB_PASSWORD:?BRIDGE_DB_PASSWORD is required}@bridge-db:5432/zca
+      CREDENTIALS_KEY: ${CREDENTIALS_KEY:?CREDENTIALS_KEY is required}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN is required}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?WEBHOOK_SECRET is required}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}
+      CHATWOOT_BASE_URL: ${CHATWOOT_BASE_URL:?CHATWOOT_BASE_URL is required}
+      CHATWOOT_WEBHOOK_BASE: ${CHATWOOT_WEBHOOK_BASE:-http://cwz-zca-bridge:4000}
+      CHATWOOT_API_ACCESS_TOKEN: ${CHATWOOT_API_ACCESS_TOKEN:-}
+      CHATWOOT_ACCOUNT_ID: ${CHATWOOT_ACCOUNT_ID:-}
+      MEDIA_ARCHIVE_ROOT: /archive
+      MEDIA_TOKEN_TTL_DAYS: ${MEDIA_TOKEN_TTL_DAYS:-0}
+      CHATWOOT_MAX_ATTACHMENT_MB: ${CHATWOOT_MAX_ATTACHMENT_MB:-40}
+    volumes:
+      - zalo_media:/archive
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/admin/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+
+  bridge-db:
+    image: postgres:16-alpine
+    container_name: cwz-zca-bridge-db
+    restart: always
+    environment:
+      POSTGRES_DB: zca
+      POSTGRES_USER: zca
+      POSTGRES_PASSWORD: ${BRIDGE_DB_PASSWORD:?BRIDGE_DB_PASSWORD is required}
+    volumes:
+      - bridge_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zca -d zca"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+volumes:
+  zalo_media:
+  bridge_pg:
+
+networks:
+  cwz:
+    external: true
+    name: cwz
