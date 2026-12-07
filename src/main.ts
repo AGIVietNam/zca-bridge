@@ -269,7 +269,7 @@ async function main(): Promise<void> {
 
   const qr = new ZcaQrLoginService(supervisor, accounts, mapping, cfg.credentialsKey, resolveProxyOptions);
 
-  await app.register(fastifyStatic, { root: join(here, "admin/public"), prefix: "/admin/" });
+  await app.register(fastifyStatic, { root: join(here, "admin/public"), prefix: "/admin", redirect: true });
   // DURABLE PATH: webhook persists the event then returns 200 immediately.
   registerWebhookRoute(app, (evt) =>
     jobs.enqueue("outbound", String(evt.chatwootMessageId), evt).then(() => wakeWorker()), cfg.webhookSecret);
