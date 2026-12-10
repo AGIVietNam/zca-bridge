@@ -249,3 +249,19 @@ describe("ReconnectSupervisor.remove", () => {
     expect(deps.setStatus).not.toHaveBeenCalled();
   });
 });
+
+describe("ReconnectSupervisor phone persistence", () => {
+  it("stores the own phone after connecting", async () => {
+    const { deps, adapter } = makeDeps({ setPhone: vi.fn(async () => {}) });
+    (adapter as SupervisedAdapter).getOwnPhone = async () => "84901234567";
+    await new ReconnectSupervisor(deps).connect(7);
+    expect(deps.setPhone).toHaveBeenCalledWith(7, "84901234567");
+  });
+  it("stays connected when the phone lookup throws or is empty", async () => {
+    const { deps, adapter } = makeDeps({ setPhone: vi.fn(async () => {}) });
+    (adapter as SupervisedAdapter).getOwnPhone = async () => { throw new Error("boom"); };
+    await new ReconnectSupervisor(deps).connect(7);
+    expect(deps.setStatus).toHaveBeenCalledWith(7, "connected");
+    expect(deps.setPhone).not.toHaveBeenCalled();
+  });
+});

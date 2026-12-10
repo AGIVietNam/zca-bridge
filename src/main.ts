@@ -256,6 +256,7 @@ async function main(): Promise<void> {
       await accounts.updateStatus(id, status);
       if (status === "connected") await accounts.clearProxyPending(id);
     },
+    setPhone: (id, phone) => accounts.setPhone(id, phone),
     schedule: (fn, ms) => { const t = setTimeout(fn, ms); return { cancel: () => clearTimeout(t) }; },
     log: app.log,
   });
