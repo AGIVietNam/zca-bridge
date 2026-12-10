@@ -17,4 +17,10 @@ describe("rowToAccount", () => {
     });
     expect(acc.type).toBe("personal");
   });
+  it("maps phone, and null when the column is absent or NULL", () => {
+    const base = { id: "2", label: "P", zalo_uid: "u2", zalo_oa_id: null, chatwoot_inbox_identifier: "i", chatwoot_inbox_id: null, status: "connected" as const, type: "personal" as const };
+    expect(rowToAccount({ ...base, phone: "84901234567" }).phone).toBe("84901234567");
+    expect(rowToAccount({ ...base, phone: null }).phone).toBeNull();
+    expect(rowToAccount(base).phone).toBeNull();
+  });
 });

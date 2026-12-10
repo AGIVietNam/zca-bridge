@@ -64,6 +64,12 @@ export interface UndoEvent {
   isSelf: boolean;
 }
 
+/** Digits only, as Zalo returns it (country code kept, nothing added). Undefined when no digits. */
+export function normalizePhone(raw: unknown): string | undefined {
+  const d = String(raw ?? "").replace(/\D/g, "");
+  return d || undefined;
+}
+
 export interface UserProfile { uid: string; displayName: string; avatar?: string; phone?: string; }
 
 export interface GroupProfile { groupId: string; name: string; avatar?: string; }
@@ -82,6 +88,8 @@ export interface ZaloApi {
   sendText(threadId: string, kind: ZaloThreadKind, text: string, quote?: QuoteSource): Promise<{ msgId: string }>;
   sendAttachment(threadId: string, kind: ZaloThreadKind, file: { filename: string; data: Buffer }, caption: string): Promise<{ msgId: string }>;
   getUserInfo(uid: string): Promise<UserProfile>;
+  /** Logged-in account's own phone (digits), if Zalo exposes it. */
+  getOwnPhone?(): Promise<string | undefined>;
   getGroupInfo(groupId: string): Promise<GroupProfile>;
   onMessage(cb: (msg: IncomingMessage) => void): void;
   onReaction(cb: (evt: ReactionEvent) => void): void;
