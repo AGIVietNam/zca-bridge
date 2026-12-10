@@ -20,7 +20,7 @@ export class ChatwootAppClient {
     if (opts.inReplyTo != null) payload.content_attributes = { in_reply_to: opts.inReplyTo };
     const res = await request(url, {
       method: "POST",
-      headers: { "content-type": "application/json", api_access_token: this.accessToken as string },
+      headers: { "content-type": "application/json", "api-access-token": this.accessToken as string },
       body: JSON.stringify(payload),
     });
     if (res.statusCode >= 400) { res.body.dump(); throw new Error(`postPrivateNote failed: ${res.statusCode}`); }
@@ -63,7 +63,7 @@ export class ChatwootAppClient {
     const url = `${this.baseUrl}/api/v1/accounts/${this.accountId}/conversations/${conversationId}/messages/${messageId}`;
     const res = await request(url, {
       method: "DELETE",
-      headers: { api_access_token: this.accessToken as string },
+      headers: { "api-access-token": this.accessToken as string },
     });
     if (res.statusCode >= 400) { res.body.dump(); throw new Error(`deleteMessage failed: ${res.statusCode}`); }
     res.body.dump();
@@ -89,7 +89,7 @@ export class ChatwootAppClient {
       );
       const res = await request(url, {
         method: "POST",
-        headers: { "content-type": contentType, "content-length": String(body.length), api_access_token: token },
+        headers: { "content-type": contentType, "content-length": String(body.length), "api-access-token": token },
         body,
       });
       if (res.statusCode >= 400) { res.body.dump(); throw new Error(`postMessage(attachment) failed: ${res.statusCode}`); }
@@ -100,7 +100,7 @@ export class ChatwootAppClient {
     if (inReplyTo != null) payload.content_attributes = { in_reply_to: inReplyTo };
     const res = await request(url, {
       method: "POST",
-      headers: { "content-type": "application/json", api_access_token: token },
+      headers: { "content-type": "application/json", "api-access-token": token },
       body: JSON.stringify(payload),
     });
     if (res.statusCode >= 400) { res.body.dump(); throw new Error(`postMessage failed: ${res.statusCode}`); }

@@ -16,7 +16,7 @@ describe("ChatwootAppClient", () => {
 
     const client = new ChatwootAppClient(base, "TOKEN123", 7);
     await client.postPrivateNote(42, "⚠️ Gửi Zalo thất bại");
-    expect(seenHeaders.api_access_token).toBe("TOKEN123");
+    expect(seenHeaders["api-access-token"]).toBe("TOKEN123");
   });
 
   it("is a no-op when no token is configured", async () => {
@@ -78,7 +78,7 @@ describe("ChatwootAppClient", () => {
 
     await client.deleteMessage(42, 555);
     expect(seenMethod).toBe("DELETE");
-    expect(seenHeaders.api_access_token).toBe("TOKEN123");
+    expect(seenHeaders["api-access-token"]).toBe("TOKEN123");
   });
 
   it("deleteMessage throws when not configured", async () => {

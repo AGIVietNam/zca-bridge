@@ -34,7 +34,7 @@ export class ChatwootAdminClient {
     }
     const res = await request(`${baseUrl}/api/v1/profile`, {
       method: "GET",
-      headers: { api_access_token: this.accessToken },
+      headers: { "api-access-token": this.accessToken },
     });
     if (res.statusCode === 401 || res.statusCode === 403) {
       res.body.dump();
