@@ -190,3 +190,59 @@ jobs:
             sleep 10
           done
           exit 255
+
+  prune:
+    name: Prune old rollback images
+    needs: [image, target]
+    # DEV only, never PROD: every successful deploy tags a rollback-<ts> and nothing removes them, so they
+    # accumulate. The deploy job already prunes non-rollback images; this removes stale rollback tags on the
+    # DEV server (the non-main branches that map to key=DEV). PROD/STAGE rollback tags are left untouched.
+    if: github.event_name != 'pull_request' && needs.target.outputs.key == 'DEV'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      DEPLOY_HOST: ${{ vars[format('DEPLOY_{0}_HOST', needs.target.outputs.key)] || 'PLACEHOLDER_DEPLOY_HOST' }}
+      DEPLOY_USER: ${{ vars[format('DEPLOY_{0}_USER', needs.target.outputs.key)] || 'root' }}
+      DEPLOY_PORT: ${{ vars[format('DEPLOY_{0}_PORT', needs.target.outputs.key)] || '22' }}
+      DEPLOY_HOST_KEY: ${{ vars[format('DEPLOY_{0}_HOST_KEY', needs.target.outputs.key)] || 'PLACEHOLDER_DEPLOY_HOST_KEY' }}
+      DEPLOY_SSH_KEY: ${{ secrets[format('DEPLOY_{0}_SSH_KEY', needs.target.outputs.key)] || 'PLACEHOLDER_DEPLOY_SSH_KEY' }}
+      KEEP: '2'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prune gate
+        id: gate
+        run: |
+          for v in DEPLOY_HOST DEPLOY_HOST_KEY DEPLOY_SSH_KEY; do
+            val="${!v}"
+            case "$val" in
+              ""|PLACEHOLDER_*)
+                echo "::warning::Prune is NOT configured ($v is empty): no rollback images were pruned"
+                echo "### Prune skipped: \`$v\` is not set for this environment" >> "$GITHUB_STEP_SUMMARY"
+                echo "enabled=false" >> "$GITHUB_OUTPUT"
+                exit 0 ;;
+            esac
+          done
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: Prune rollback images over SSH
+        if: steps.gate.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+          for attempt in 1 2 3; do
+            rc=0
+            ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+              -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 \
+              "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$KEEP" < .github/prune-rollbacks.sh || rc=$?
+            [ "$rc" -ne 255 ] && exit "$rc"
+            echo "::warning::ssh connection failed (attempt $attempt/3), retrying in 10s"
+            sleep 10
+          done
+          exit 255
