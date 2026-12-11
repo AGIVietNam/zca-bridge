@@ -25,6 +25,8 @@ Mặc định tài liệu chính dùng tiếng Việt. Bản tiếng Anh nằm �
 
 Node 24+ · TypeScript ESM · Fastify · PostgreSQL · Vitest · Docker
 
+> CI (`build-push.yml`) build image lên GHCR rồi deploy qua SSH; sau mỗi lần deploy thành công trên môi trường DEV, các tag rollback cũ sẽ được tự động dọn để tránh đầy đĩa (giữ lại 2 tag mới nhất), không bao giờ dọn trên PROD.
+
 > Dự án này độc lập, không thuộc sở hữu, không được tài trợ và không được xác nhận chính thức bởi
 > Zalo, VNG, Chatwoot hoặc nhóm phát triển `zca-js`.
 
