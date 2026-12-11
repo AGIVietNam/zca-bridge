@@ -7,10 +7,10 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "start": "node dist/main.js",
-    "dev": "tsx watch src/main.ts",
-    "migrate": "tsx src/store/migrate.ts",
+    "build": "bunx tsc --noEmit -p tsconfig.json",
+    "start": "bun src/main.ts",
+    "dev": "bun --watch src/main.ts",
+    "migrate": "bun src/store/migrate.ts",
     "check:no-pro": "tsx scripts/checkNoPro.ts",
     "test": "vitest run",
     "test:watch": "vitest"

@@ -35,7 +35,7 @@ services:
     volumes:
       - zalo_media:/archive
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/admin/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:4000/admin/').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 5

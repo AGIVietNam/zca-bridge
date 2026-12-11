@@ -26,7 +26,7 @@ The default README is Vietnamese. This file is the English version.
 - **Media:** archives attachments locally; oversized files can be served through tokenized `/media`
   links.
 
-Node 24+ · TypeScript ESM · Fastify · PostgreSQL · Vitest · Docker
+Bun 1.4.5 · TypeScript ESM · Fastify · PostgreSQL · Vitest · Docker
 
 > This is an independent project. It is not owned by, sponsored by, or officially endorsed by Zalo,
 > VNG, Chatwoot, or the `zca-js` developers.
@@ -99,7 +99,7 @@ secrets.
 
 - An existing Chatwoot instance. This project **does not bundle or distribute Chatwoot**.
 - A dedicated PostgreSQL database for the bridge, separate from Chatwoot's database.
-- Node.js 24+ for direct runs, or Docker for container runs.
+- Bun 1.4.5+ for direct runs, or Docker for container runs.
 - `PUBLIC_BASE_URL` must be an externally reachable bridge URL when using webhooks, OA, or an iframe.
 
 ## Quick Configuration
@@ -165,22 +165,20 @@ from inside the container.
 ## Run Directly
 
 ```bash
-npm ci
-npm run build
-mkdir -p dist/store/migrations dist/admin/public
-cp src/store/migrations/*.sql dist/store/migrations/
-cp -r src/admin/public/. dist/admin/public/
-npm start
+bun install
+bun run build
+bun start
 ```
 
-`npm run build` only compiles TypeScript; the `cp` commands place SQL migrations and static admin UI
-assets into `dist`, matching what the Dockerfile does. Migrations run automatically on startup. The
-bridge listens on `$PORT`, default `4000`.
+`bun run build` only type-checks (`tsc --noEmit`); Bun runs TypeScript straight from `src/`, so there is no
+`dist` build. Migrations (`src/store/migrations/*.sql`) and the static admin UI (`src/admin/public`) are read
+directly from `src/` at boot. Migrations run automatically on startup. The bridge listens on `$PORT`, default
+`4000`.
 
 Development mode:
 
 ```bash
-npm run dev
+bun run dev
 ```
 
 ## First-Run Setup
@@ -243,10 +241,10 @@ incidents. The webhook receives a JSON payload describing the event; Telegram re
 ## Tests
 
 ```bash
-npm test
+bun run test
 ```
 
-The test suite uses Vitest. If tests involving `sharp` fail to load the module, run `npm ci` again so
+The test suite uses Vitest. If tests involving `sharp` fail to load the module, run `bun install` again so
 native/optional dependencies are installed for the current platform, then rerun tests.
 
 Some repository tests require `TEST_DATABASE_URL`; without it, those tests are intentionally skipped.

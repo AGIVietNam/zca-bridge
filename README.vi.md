@@ -23,7 +23,7 @@ Mặc định tài liệu chính dùng tiếng Việt. Bản tiếng Anh nằm �
 - **Hàng đợi bền:** lưu job trong PostgreSQL, retry lỗi tạm thời và đưa lỗi vĩnh viễn vào dead-letter.
 - **Media:** archive file đính kèm cục bộ; file lớn có thể gửi qua link `/media` có token.
 
-Node 24+ · TypeScript ESM · Fastify · PostgreSQL · Vitest · Docker
+Bun 1.4.5 · TypeScript ESM · Fastify · PostgreSQL · Vitest · Docker
 
 > Dự án này độc lập, không thuộc sở hữu, không được tài trợ và không được xác nhận chính thức bởi
 > Zalo, VNG, Chatwoot hoặc nhóm phát triển `zca-js`.
@@ -88,7 +88,7 @@ trên `http://localhost:4100/admin/` với dữ liệu preview và không chứa
 
 - Chatwoot đang chạy sẵn. Dự án này **không đóng gói hoặc phân phối Chatwoot**.
 - PostgreSQL riêng cho bridge, tách khỏi database của Chatwoot.
-- Node.js 24+ nếu chạy trực tiếp, hoặc Docker nếu chạy container.
+- Bun 1.4.5+ nếu chạy trực tiếp, hoặc Docker nếu chạy container.
 - `PUBLIC_BASE_URL` phải là URL bridge có thể truy cập từ bên ngoài khi dùng webhook/OA/iframe.
 
 ## Cấu hình nhanh
@@ -152,22 +152,20 @@ container.
 ## Chạy trực tiếp
 
 ```bash
-npm ci
-npm run build
-mkdir -p dist/store/migrations dist/admin/public
-cp src/store/migrations/*.sql dist/store/migrations/
-cp -r src/admin/public/. dist/admin/public/
-npm start
+bun install
+bun run build
+bun start
 ```
 
-`npm run build` chỉ biên dịch TypeScript; các lệnh `cp` đưa SQL migration và admin UI tĩnh vào
-`dist` giống Dockerfile. Migration tự chạy khi khởi động. Bridge lắng nghe trên `$PORT`, mặc định là
-`4000`.
+`bun run build` chỉ chạy type-check (`tsc --noEmit`) — Bun chạy thẳng TypeScript từ `src/`,
+không cần biên dịch ra `dist`. Migration (`src/store/migrations/*.sql`) và admin UI tĩnh
+(`src/admin/public`) được đọc trực tiếp từ `src/` khi khởi động. Migration tự chạy khi khởi
+động. Bridge lắng nghe trên `$PORT`, mặc định là `4000`.
 
 Chạy dev mode:
 
 ```bash
-npm run dev
+bun run dev
 ```
 
 ## Thiết lập sau khi chạy
@@ -224,10 +222,10 @@ lại. Webhook nhận payload JSON mô tả sự kiện; Telegram nhận tin nh�
 ## Kiểm thử
 
 ```bash
-npm test
+bun run test
 ```
 
-Bộ test dùng Vitest. Nếu test liên quan `sharp` báo không load được module, chạy lại `npm ci` để cài
+Bộ test dùng Vitest. Nếu test liên quan `sharp` báo không load được module, chạy lại `bun install` để cài
 dependency native/optional đúng nền tảng rồi chạy test lại.
 
 Một số test repository cần `TEST_DATABASE_URL`; khi biến này không có, các test đó được skip có chủ ý.
