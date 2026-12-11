@@ -1,13 +1,19 @@
-FROM node:24-bookworm-slim
+# syntax=docker/dockerfile:1.7
+ARG BUN_IMAGE=oven/bun:1.4.5-alpine
+FROM ${BUN_IMAGE} AS deps
 WORKDIR /app
-COPY package.json package-lock.json* ./
-# Install ALL deps (incl. devDeps: typescript + @types/*) so the build can type-check.
-RUN npm ci
-COPY tsconfig.json ./
+COPY package.json bun.lock ./
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --production --ignore-scripts
+
+FROM ${BUN_IMAGE} AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json tsconfig.json ./
 COPY src ./src
-# Compile, copy non-TS assets into dist (tsc doesn't copy .sql or .html), then drop devDeps.
-RUN npx tsc -p tsconfig.json \
-    && mkdir -p dist/store/migrations && cp src/store/migrations/*.sql dist/store/migrations/ \
-    && mkdir -p dist/admin/public && cp -r src/admin/public/. dist/admin/public/ \
-    && npm prune --omit=dev
-CMD ["node", "dist/main.js"]
+USER bun
+EXPOSE 4000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+  CMD ["bun", "-e", "fetch('http://127.0.0.1:4000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+CMD ["bun", "src/main.ts"]
