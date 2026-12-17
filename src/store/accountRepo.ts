@@ -9,6 +9,7 @@ export interface ZaloAccount {
   type: AccountType;
   zaloUid: string | null;
   zaloOaId: string | null;
+  phone: string | null;
   chatwootInboxIdentifier: string;
   chatwootInboxId: number | null;
   chatwootAccountId: number | null;
@@ -23,6 +24,7 @@ interface Row {
   type: AccountType;
   zalo_uid: string | null;
   zalo_oa_id: string | null;
+  phone?: string | null;
   chatwoot_inbox_identifier: string;
   chatwoot_inbox_id: string | null;
   chatwoot_account_id: string | null;
@@ -38,6 +40,7 @@ export function rowToAccount(r: Row): ZaloAccount {
     type: r.type,
     zaloUid: r.zalo_uid,
     zaloOaId: r.zalo_oa_id,
+    phone: r.phone ?? null,
     chatwootInboxIdentifier: r.chatwoot_inbox_identifier,
     chatwootInboxId: r.chatwoot_inbox_id == null ? null : Number(r.chatwoot_inbox_id),
     chatwootAccountId: r.chatwoot_account_id == null ? null : Number(r.chatwoot_account_id),
@@ -109,6 +112,10 @@ export class AccountRepo {
        WHERE id = $1`,
       [id, status, zaloUid ?? null],
     );
+  }
+
+  async setPhone(id: number, phone: string): Promise<void> {
+    await this.pool.query("UPDATE zalo_accounts SET phone = $2, updated_at = now() WHERE id = $1", [id, phone]);
   }
 
   async setProxy(id: number, proxyId: number | null): Promise<ZaloAccount | null> {

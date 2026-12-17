@@ -1,7 +1,7 @@
 import { Zalo, ThreadType } from "zca-js";
 import {
   ZaloApi, ZaloThreadKind, IncomingMessage, ReactionEvent, UndoEvent, QuoteSource, UserProfile, GroupProfile, ZaloCredentials,
-  normalizeIncoming, normalizeReaction, normalizeUndo, toZcaThreadType,
+  normalizeIncoming, normalizePhone, normalizeReaction, normalizeUndo, toZcaThreadType,
 } from "./types.js";
 import { resolveStickerImage } from "./stickerResolver.js";
 import type { ProxyOptions } from "./proxyOptions.js";
@@ -44,6 +44,11 @@ export class ZcaAdapter implements ZaloApi {
     const msgId = String(ids[0]?.msgId ?? res?.message?.msgId ?? "");
     if (!msgId) throw new Error("zca-js sendAttachment returned no msgId");
     return { msgId };
+  }
+
+  async getOwnPhone(): Promise<string | undefined> {
+    const res: any = await this.api.fetchAccountInfo();
+    return normalizePhone(res?.profile?.phoneNumber);
   }
 
   async getUserInfo(uid: string): Promise<UserProfile> {

@@ -27,6 +27,7 @@ export interface EventLogLike {
 export interface SupervisedAdapter {
   onClosed(cb: (code: number, reason: string) => void): void;
   getSerializedCookie(): unknown;
+  getOwnPhone?(): Promise<string | undefined>;
   stop(): Promise<void>;
 }
 
@@ -40,6 +41,7 @@ export interface ReconnectDeps {
   unregister(accountId: number): Promise<void>;
   bindInbound(accountId: number): void;
   setStatus(accountId: number, status: "connected" | "reconnecting" | "expired"): Promise<void>;
+  setPhone?(accountId: number, phone: string): Promise<void>;
   schedule(fn: () => void | Promise<void>, ms: number): { cancel: () => void };
   log: EventLogLike;
 }
@@ -109,6 +111,7 @@ export class ReconnectSupervisor {
       await this.transition(accountId, "connected");
       if (!isCurrent()) return; // a close interleaved during setStatus; onClosed already handled it
       await this.persistCookie(accountId, adapter, creds);
+      await this.persistPhone(accountId, adapter);
     } catch (err) {
       st.adapter = undefined;
       if (this.deps.isAuthError(err)) {
@@ -128,6 +131,16 @@ export class ReconnectSupervisor {
   private async transition(accountId: number, status: "connected" | "reconnecting" | "expired"): Promise<void> {
     this.deps.log.info({ event: "account_status", accountId, status }, "account status changed");
     await this.deps.setStatus(accountId, status);
+  }
+
+  /** Best effort: a missing phone must never break the session. */
+  private async persistPhone(accountId: number, adapter: SupervisedAdapter): Promise<void> {
+    try {
+      const phone = await adapter.getOwnPhone?.();
+      if (phone) await this.deps.setPhone?.(accountId, phone);
+    } catch (err) {
+      this.deps.log.warn({ event: "zalo_phone_failed", accountId, err }, "could not read own phone");
+    }
   }
 
   private async persistCookie(accountId: number, adapter: SupervisedAdapter, creds: ZaloCredentials): Promise<void> {

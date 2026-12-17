@@ -78,3 +78,16 @@ describe("toRoutingKindOf", () => {
     expect(toRoutingKindOf(ZaloThreadKind.User)).toBe("user");
   });
 });
+
+import { normalizePhone } from "../../src/zalo/types.js";
+describe("normalizePhone", () => {
+  it("keeps digits only and never invents a prefix", () => {
+    expect(normalizePhone("84901234567")).toBe("84901234567");
+    expect(normalizePhone("+84 901-234-567")).toBe("84901234567");
+    expect(normalizePhone("0901234567")).toBe("0901234567");
+  });
+  it("returns undefined for empty input", () => {
+    expect(normalizePhone(undefined)).toBeUndefined();
+    expect(normalizePhone("")).toBeUndefined();
+  });
+});
